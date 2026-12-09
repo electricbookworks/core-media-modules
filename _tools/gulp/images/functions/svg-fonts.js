@@ -1,23 +1,37 @@
+const fs = require('fs')
+const path = require('path')
+
+const packageName = '@electricbookworks/core-media-modules'
+const localManifest = path.resolve(__dirname, '../../../../package.json')
+// The installer copies _tools into the consumer, but the fonts stay in the package.
+const packageRoot = path.dirname(fs.existsSync(localManifest) && require(localManifest).name === packageName
+  ? localManifest
+  : require.resolve(`${packageName}/package.json`))
+
+const asapStyle = [
+  ['Regular', 400, 'normal'],
+  ['Italic', 400, 'italic'],
+  ['Medium', 500, 'normal'],
+  ['MediumItalic', 500, 'italic']
+].map(function ([face, weight, style]) {
+  const font = fs.readFileSync(path.join(packageRoot, 'fonts', 'asap', `Asap-${face}.woff2`), 'base64')
+  return `@font-face{font-family:Asap;font-weight:${weight};font-style:${style};src:url(data:font/woff2;base64,${font}) format('woff2');}`
+}).join('\n')
+
 // This function makes fonts display correctly, by doing three things:
-// - adding a style element that imports Google fonts (skipped for epub,
-//   where remote resources are not allowed by EPUBCheck)
+// - embedding Asap so SVGs can load it when used as images (except for EPUB)
 // - replacing 'Asap-Medium' with 'Asap', font-weight 500
 // - replacing 'Asap-Regular' with 'Asap'
 
 function svgFonts (xml, outputFormat) {
-  // The @import is a remote resource, which is invalid in epub.
   if (outputFormat !== 'epub') {
-    const defs = xml.svg.defs || {}
-    const style = '@import url("https://fonts.googleapis.com/css?family=Asap:400,400i,500,500i,600,600i");'
-    if (!defs.style) {
-      defs.style = style
-    } else if (!defs.style.includes(style)) {
-      if (Array.isArray(defs.style)) {
-        defs.style.push(style)
-      } else {
-        defs.style = [defs.style, style]
-      }
+    const defs = xml.svg.defs || []
+    defs[0] = defs[0] || {}
+    const styles = defs[0].style || []
+    if (!styles.includes(asapStyle)) {
+      styles.push(asapStyle)
     }
+    defs[0].style = styles
     xml.svg.defs = defs
   }
 

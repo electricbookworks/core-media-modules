@@ -575,8 +575,8 @@ function processSVGs (outputFormat) {
 }
 
 // Process SVGs for all output formats. The non-epub formats share a
-// single pass (with the Google Fonts @import injected); epub gets its
-// own pass that skips the import, so its SVGs stay valid for EPUBCheck.
+// single pass that embeds Asap where requested; epub gets its own pass
+// without embedded fonts to preserve EPUB compatibility.
 // 'web' here stands in for all non-epub formats, which are treated alike.
 gulp.task('images:svg', function (done) {
   console.log('Processing SVG images from ' + paths.img.source)
